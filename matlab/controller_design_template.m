@@ -103,9 +103,17 @@ p_obs = [-15, -16, -17, -18];  % <-- EDIT
 % Duality: observer poles are eigenvalues of (A - L*C) = (A' - C'*L')'
 L = place(A', C', p_obs)';
 
+% Loop Transfer Recovery (LTR) observer to recover full-state robustness under unmodeled damping
+Qo_ltr = 100 * (B * B') + 1e-2 * eye(4);
+Ro_ltr = 1e-4 * eye(2);
+L_ltr = lqr(A', C', Qo_ltr, Ro_ltr)';
+
 fprintf('\n=== STEP 6: Full-Order Observer Gain L (4x2) ===\n');
 disp(L);
 disp('Observer error eigenvalues:'); disp(eig(A - L*C));
+fprintf('LTR Observer Gain L_ltr (4x2):\n');
+disp(L_ltr);
+disp('LTR Observer eigenvalues:'); disp(eig(A - L_ltr*C));
 
 %% ========================================================================
 %  STEP 7 (Optional): Lyapunov Stability Analysis
