@@ -59,6 +59,14 @@ L_OBS = np.array([
     [15.6733, 377.4448],
 ])
 
+# Loop Transfer Recovery (LTR) observer gain (Q_o = 100*B*B' + 1e-2*I, R_o = 1e-4*I)
+L_LTR = np.array([
+    [28.622,   -87.304],
+    [4170.6,  -20913.0],
+    [-87.304,   450.60],
+    [-20925.0, 105280.0],
+])
+
 
 class BaseController:
     """Base interface for all controllers tested in the MuJoCo simulator."""
