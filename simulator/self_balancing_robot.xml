@@ -1,0 +1,111 @@
+<mujoco model="two_wheeled_self_balancing_robot">
+  <compiler angle="radian" coordinate="local" inertiafromgeom="false"/>
+
+  <option timestep="0.002" gravity="0 0 -9.81" integrator="RK4">
+    <flag warmstart="enable"/>
+  </option>
+
+  <visual>
+    <headlight diffuse="0.7 0.7 0.7" ambient="0.3 0.3 0.3" specular="0.1 0.1 0.1"/>
+    <rgba haze="0.15 0.25 0.35 1"/>
+    <global azimuth="135" elevation="-20"/>
+  </visual>
+
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.85 0.92 0.98" rgb2="0.45 0.58 0.72" width="512" height="3072"/>
+    <texture type="2d" name="groundplane" builtin="checker" mark="edge"
+             rgb1="0.88 0.90 0.92" rgb2="0.76 0.80 0.84" markrgb="0.3 0.35 0.4"
+             width="300" height="300"/>
+    <material name="groundplane" texture="groundplane" texuniform="true" texrepeat="2 2" reflectance="0.15"/>
+    <material name="chassis_mat" rgba="0.16 0.38 0.65 1"/>
+    <material name="top_cap_mat" rgba="0.92 0.42 0.12 1"/>
+    <material name="wheel_mat" rgba="0.15 0.15 0.17 1"/>
+    <material name="hub_mat" rgba="0.85 0.85 0.88 1"/>
+    <material name="led_mat" rgba="0.1 0.9 0.4 1"/>
+  </asset>
+
+  <worldbody>
+    <light pos="0 -2 4" dir="0 0.4 -1" directional="true"/>
+    <geom name="floor" type="plane" size="20 20 0.1" material="groundplane"
+          friction="1.2 0.005 0.0001" condim="3"/>
+
+    <!-- Reference distance markers along x-axis (0m, 1m, 2m, -1m) -->
+    <geom name="marker_0" type="box" pos="0 0.6 0.002" size="0.01 0.25 0.002" rgba="0.9 0.2 0.2 0.8" contype="0" conaffinity="0"/>
+    <geom name="marker_1" type="box" pos="1 0.6 0.002" size="0.01 0.25 0.002" rgba="0.2 0.7 0.2 0.8" contype="0" conaffinity="0"/>
+    <geom name="marker_2" type="box" pos="2 0.6 0.002" size="0.01 0.25 0.002" rgba="0.2 0.7 0.2 0.8" contype="0" conaffinity="0"/>
+    <geom name="marker_m1" type="box" pos="-1 0.6 0.002" size="0.01 0.25 0.002" rgba="0.2 0.4 0.8 0.8" contype="0" conaffinity="0"/>
+
+    <!--
+      Robot Chassis (origin placed at wheel axle height z = R_w = 0.05 m)
+      Coordinate convention:
+        +x : forward
+        +y : left (wheel axle & pitch axis)
+        +z : up
+        theta > 0 : pitching forward (+x)
+    -->
+    <body name="chassis" pos="0 0 0.05">
+      <freejoint name="chassis_free"/>
+
+      <!-- Explicit chassis inertial properties:
+           M_b = 2.0 kg, CoM height above axle l = 0.18 m
+           Box (dx=0.08, dy=0.20, dz=0.30) -> Ixx=0.02167, Iyy=0.01607, Izz=0.00773 kg*m^2 -->
+      <inertial pos="0 0 0.18" mass="2.0" diaginertia="0.021667 0.016067 0.007733"/>
+
+      <!-- Main chassis body visual & collision -->
+      <geom name="chassis_box" type="box" pos="0 0 0.18" size="0.04 0.10 0.15"
+            material="chassis_mat" friction="0.6 0.005 0.0001"/>
+
+      <!-- Axle bar -->
+      <geom name="axle_bar" type="cylinder" pos="0 0 0" zaxis="0 1 0" size="0.012 0.11"
+            material="hub_mat" contype="0" conaffinity="0"/>
+
+      <!-- Top cap (visual indicator of pendulum top) -->
+      <geom name="top_cap" type="box" pos="0 0 0.34" size="0.042 0.095 0.012"
+            material="top_cap_mat" contype="0" conaffinity="0"/>
+
+      <!-- Front indicator strip (+x face) -->
+      <geom name="front_led" type="box" pos="0.042 0 0.26" size="0.004 0.06 0.012"
+            material="led_mat" contype="0" conaffinity="0"/>
+
+      <!-- IMU sensor mounted at chassis CoM -->
+      <site name="imu_site" pos="0 0 0.18" size="0.01" rgba="1 0 0 1"/>
+
+      <!-- Left Wheel: y = +0.12 m, R_w = 0.05 m, m_w = 0.25 kg -->
+      <body name="left_wheel" pos="0 0.12 0">
+        <joint name="left_wheel_joint" type="hinge" axis="0 1 0" damping="0.002"/>
+        <inertial pos="0 0 0" mass="0.25" diaginertia="0.0001693 0.0003125 0.0001693"/>
+        <geom name="left_wheel_geom" type="cylinder" zaxis="0 1 0" size="0.05 0.0125"
+              material="wheel_mat" friction="1.2 0.005 0.0001" condim="3"/>
+        <!-- Spoke bar so wheel rotation is clearly visible -->
+        <geom name="left_wheel_spoke" type="box" pos="0 0.013 0" size="0.042 0.002 0.006"
+              material="hub_mat" contype="0" conaffinity="0"/>
+      </body>
+
+      <!-- Right Wheel: y = -0.12 m, R_w = 0.05 m, m_w = 0.25 kg -->
+      <body name="right_wheel" pos="0 -0.12 0">
+        <joint name="right_wheel_joint" type="hinge" axis="0 1 0" damping="0.002"/>
+        <inertial pos="0 0 0" mass="0.25" diaginertia="0.0001693 0.0003125 0.0001693"/>
+        <geom name="right_wheel_geom" type="cylinder" zaxis="0 1 0" size="0.05 0.0125"
+              material="wheel_mat" friction="1.2 0.005 0.0001" condim="3"/>
+        <geom name="right_wheel_spoke" type="box" pos="0 -0.013 0" size="0.042 0.002 0.006"
+              material="hub_mat" contype="0" conaffinity="0"/>
+      </body>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <!-- Independent wheel torque actuators (Nm). Total torque tau = tau_L + tau_R -->
+    <motor name="left_wheel_motor" joint="left_wheel_joint" gear="1" ctrllimited="true" ctrlrange="-3.0 3.0"/>
+    <motor name="right_wheel_motor" joint="right_wheel_joint" gear="1" ctrllimited="true" ctrlrange="-3.0 3.0"/>
+  </actuator>
+
+  <sensor>
+    <jointpos name="left_wheel_pos" joint="left_wheel_joint"/>
+    <jointpos name="right_wheel_pos" joint="right_wheel_joint"/>
+    <jointvel name="left_wheel_vel" joint="left_wheel_joint"/>
+    <jointvel name="right_wheel_vel" joint="right_wheel_joint"/>
+    <gyro name="imu_gyro" site="imu_site"/>
+    <accelerometer name="imu_accel" site="imu_site"/>
+    <framequat name="chassis_quat" objtype="body" objname="chassis"/>
+  </sensor>
+</mujoco>
