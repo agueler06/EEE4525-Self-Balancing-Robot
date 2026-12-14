@@ -27,6 +27,7 @@ from controller_template import (
     KI_PP,
     K_LQR,
     K_PP,
+    L_LTR,
     L_OBS,
     ObserverIntegralController,
     PassiveController,
@@ -138,8 +139,10 @@ def run_simulation(
         controller = StateFeedbackController(K_LQR, KI_LQR, x_ref=x_ref)
     elif mode == "lqr_obs":
         controller = ObserverIntegralController(K_LQR, KI_LQR, L_OBS, x_ref=x_ref)
+    elif mode == "lqr_ltr":
+        controller = ObserverIntegralController(K_LQR, KI_LQR, L_LTR, x_ref=x_ref)
     else:
-        raise ValueError(f"Unknown mode '{mode}'. Choose from: passive, pp, pp_obs, lqr, lqr_obs.")
+        raise ValueError(f"Unknown mode '{mode}'. Choose from: passive, pp, pp_obs, lqr, lqr_obs, lqr_ltr.")
 
     controller.reset()
     chassis_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, "chassis")
